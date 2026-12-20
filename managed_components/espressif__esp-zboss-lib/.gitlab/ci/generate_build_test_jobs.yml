@@ -1,0 +1,56 @@
+generate_child_pipeline:
+  stage: generate
+  image: ${CI_DOCKER_REGISTRY}/esp-env-${DEFAULT_BUILD_DOCKER_ENV}
+  before_script:
+    - source tools/ci/utils.sh
+    - setup_esp_sdk
+  artifacts:
+    paths:
+      - child_pipeline_default.yml
+      - child_pipeline_lts.yml
+    expire_in: 1 week
+    when: always
+  tags:
+    - build
+  script:
+    - |
+      python3 $CI_PROJECT_DIR/esp-zigbee-sdk/tools/ci/dynamic_pipelines/generate_child_pipeline.py \
+        --result child_pipeline_default.yml \
+        --idf_version v5.5.1 \
+        --chips esp32h2 esp32c6 esp32s3 \
+        --job_templates build_pytest_template_sdk_example build_non_pytest_template_sdk_example build_pytest_gateway_template_sdk_example pytest_template_sdk_example
+    - |
+      python3 $CI_PROJECT_DIR/esp-zigbee-sdk/tools/ci/dynamic_pipelines/generate_child_pipeline.py \
+        --result child_pipeline_lts.yml \
+        --idf_version v5.1.6 v5.2.5 v5.3.4 v5.4.2 \
+        --chips esp32h2 esp32c6 esp32s3 \
+        --job_templates build_pytest_template_sdk_example build_non_pytest_template_sdk_example build_pytest_gateway_template_sdk_example pytest_template_sdk_example
+
+build_and_test_pipeline_default:
+  stage: build
+  needs:
+    - generate_child_pipeline
+  inherit:
+    variables: true
+  trigger:
+    include:
+      - artifact: child_pipeline_default.yml
+        job: generate_child_pipeline
+    forward:
+      pipeline_variables: true
+    strategy: depend
+
+build_and_test_pipeline_lts:
+  stage: build
+  needs:
+    - generate_child_pipeline
+  inherit:
+    variables: true
+  when: manual
+  trigger:
+    include:
+      - artifact: child_pipeline_lts.yml
+        job: generate_child_pipeline
+    forward:
+      pipeline_variables: true
+    strategy: depend

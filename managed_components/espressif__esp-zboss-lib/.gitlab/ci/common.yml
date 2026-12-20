@@ -1,0 +1,8 @@
+stages:
+  - generate
+  - build
+  - target_test
+
+variables:
+    DEFAULT_IDF_VERSION: "v5.5.1"
+    DEFAULT_BUILD_DOCKER_ENV: "v5.5:3"
